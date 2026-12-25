@@ -16,11 +16,9 @@ static const unsigned int msgbnd_protector_name = 12;
 static const unsigned int msgbnd_goods_info = 20;
 static const unsigned int msgbnd_goods_caption = 24;
 static const unsigned int msgbnd_protector_caption = 26;
-static const unsigned int msgbnd_event_text_for_talk = 33;
 static const unsigned int msgbnd_menu_text = 200;
 static const unsigned int msgbnd_line_help = 201;
 static const unsigned int msgbnd_system_message_win64 = 203;
-static const unsigned int msgbnd_dialogues = 204;
 static const unsigned int msgbnd_dlc_protector_name = 313;
 static const unsigned int msgbnd_dlc_goods_name = 319;
 
@@ -52,37 +50,19 @@ const wchar_t *get_message_detour(CS::MsgRepository *msg_repository,
                                   unsigned int bnd_id,
                                   int msg_id) {
     switch (bnd_id) {
-        case msgbnd_event_text_for_talk:
-            switch (msg_id) {
-                case msg::event_text_for_talk_transmog_armor:
-                    return transmog_messages.transmog_armor.c_str();
-                case msg::event_text_for_talk_transmog_head:
-                    return transmog_messages.transmog_head.c_str();
-                case msg::event_text_for_talk_transmog_chest:
-                    return transmog_messages.transmog_chest.c_str();
-                case msg::event_text_for_talk_transmog_arms:
-                    return transmog_messages.transmog_arms.c_str();
-                case msg::event_text_for_talk_transmog_legs:
-                    return transmog_messages.transmog_legs.c_str();
-                case msg::event_text_for_talk_undo_transmog:
-                    return transmog_messages.undo_transmog.c_str();
-            }
-            break;
-
         case msgbnd_menu_text:
             switch (msg_id) {
-                case msg::menu_text_transmog_head:
-                    return transmog_messages.transmog_head_title.c_str();
-                case msg::menu_text_transmog_chest:
-                    return transmog_messages.transmog_chest_title.c_str();
-                case msg::menu_text_transmog_arms:
-                    return transmog_messages.transmog_arms_title.c_str();
-                case msg::menu_text_transmog_legs:
-                    return transmog_messages.transmog_legs_title.c_str();
+                case msg::menu_text_transmog_all:
+                    return transmog_messages.transmog_armor.c_str();
             }
             break;
 
         case msgbnd_goods_name: {
+            // The fake "Undo transmog" item in the combined shop
+            if (msg_id == shop::undo_transmog_goods_id) {
+                return transmog_messages.undo_transmog.c_str();
+            }
+
             auto protector_id = shop::get_protector_id_for_transmog_good(msg_id);
             if (protector_id > 0) {
                 // Show bare head/chest/arms/legs as "Invisible"
@@ -129,21 +109,6 @@ const wchar_t *get_message_detour(CS::MsgRepository *msg_repository,
             if (msg_id == msg::line_help_select_item_for_purchase) {
                 if (active_transmog_shop_protector_category != -1) {
                     return transmog_messages.select_transmog_target.c_str();
-                }
-            }
-            break;
-
-        case msgbnd_dialogues:
-            if (msg_id == msg::dialogues_purchase_item_for_runes) {
-                switch (active_transmog_shop_protector_category) {
-                    case shop::protector_category_head:
-                        return transmog_messages.transmog_head_to.c_str();
-                    case shop::protector_category_chest:
-                        return transmog_messages.transmog_chest_to.c_str();
-                    case shop::protector_category_arms:
-                        return transmog_messages.transmog_arms_to.c_str();
-                    case shop::protector_category_legs:
-                        return transmog_messages.transmog_legs_to.c_str();
                 }
             }
             break;

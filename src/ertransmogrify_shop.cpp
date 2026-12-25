@@ -99,10 +99,7 @@ struct FindEquipParamGoodsResult {
 };
 #pragma pack(pop)
 
-static er::paramdef::shop_lineup_param transmog_head_shop_menu = {0};
-static er::paramdef::shop_lineup_param transmog_chest_shop_menu = {0};
-static er::paramdef::shop_lineup_param transmog_arms_shop_menu = {0};
-static er::paramdef::shop_lineup_param transmog_legs_shop_menu = {0};
+static er::paramdef::shop_lineup_param transmog_all_shop_menu = {0};
 
 static unordered_map<int, er::paramdef::shop_lineup_param> transmog_shop_lineups;
 static unordered_map<int, er::paramdef::equip_param_goods_st> transmog_goods;
@@ -117,25 +114,10 @@ FindShopMenuResult *get_shop_menu_detour(FindShopMenuResult *result,
                                          int begin_id,
                                          int end_id) {
     switch (begin_id) {
-        case shop::transmog_head_shop_menu_id:
+        case shop::transmog_all_shop_menu_id:
             result->shop_type = (unsigned char)0;
-            result->id = shop::transmog_head_shop_menu_id;
-            result->row = &transmog_head_shop_menu;
-            break;
-        case shop::transmog_chest_shop_menu_id:
-            result->shop_type = (unsigned char)0;
-            result->id = shop::transmog_chest_shop_menu_id;
-            result->row = &transmog_chest_shop_menu;
-            break;
-        case shop::transmog_arms_shop_menu_id:
-            result->shop_type = (unsigned char)0;
-            result->id = shop::transmog_arms_shop_menu_id;
-            result->row = &transmog_arms_shop_menu;
-            break;
-        case shop::transmog_legs_shop_menu_id:
-            result->shop_type = (unsigned char)0;
-            result->id = shop::transmog_legs_shop_menu_id;
-            result->row = &transmog_legs_shop_menu;
+            result->id = shop::transmog_all_shop_menu_id;
+            result->row = &transmog_all_shop_menu;
             break;
         default:
             get_shop_menu(result, shop_type, begin_id, end_id);
@@ -152,6 +134,11 @@ static void (*get_shop_lineup_param)(FindShopLineupParamResult *result,
  * Check if a protector is available for transmogrification
  */
 static inline bool is_protector_unlocked(int goods_id) {
+    // The undo option is always available
+    if (goods_id == shop::undo_transmog_goods_id) {
+        return true;
+    }
+
     // If this config option is true, any armor can be chosen without obtaining it first
     if (config::include_unobtained_armor) {
         return true;
@@ -192,8 +179,8 @@ static inline bool is_protector_unlocked(int goods_id) {
 static void get_shop_lineup_param_detour(FindShopLineupParamResult *result,
                                          unsigned char shop_type,
                                          int id) {
-    if (shop_type == unsigned char(0) && id >= shop::transmog_head_shop_menu_id &&
-        id < shop::transmog_legs_shop_menu_id + shop::transmog_shop_max_size) {
+    if (shop_type == unsigned char(0) && id >= shop::transmog_all_shop_menu_id &&
+        id < shop::transmog_all_shop_menu_id + shop::transmog_shop_max_size) {
         auto entry = transmog_shop_lineups.find(id);
         if (entry != transmog_shop_lineups.end()) {
             auto &row = entry->second;
@@ -236,20 +223,8 @@ static void open_regular_shop_detour(void *unk,
     bool is_transmog_shop = false;
 
     switch (begin_id) {
-        case shop::transmog_head_shop_menu_id:
-            msg::set_active_transmog_shop_protector_category(shop::protector_category_head);
-            is_transmog_shop = true;
-            break;
-        case shop::transmog_chest_shop_menu_id:
-            msg::set_active_transmog_shop_protector_category(shop::protector_category_chest);
-            is_transmog_shop = true;
-            break;
-        case shop::transmog_arms_shop_menu_id:
-            msg::set_active_transmog_shop_protector_category(shop::protector_category_arms);
-            is_transmog_shop = true;
-            break;
-        case shop::transmog_legs_shop_menu_id:
-            msg::set_active_transmog_shop_protector_category(shop::protector_category_legs);
+        case shop::transmog_all_shop_menu_id:
+            msg::set_active_transmog_shop_protector_category(shop::protector_category_all);
             is_transmog_shop = true;
             break;
         default:
@@ -299,8 +274,18 @@ static bool add_inventory_from_shop_detour(int *item_id_address, int quantity) {
         return result;
     }
 
-    auto transmog_protector_id =
-        shop::get_protector_id_for_transmog_good(item_id - shop::item_type_goods_begin);
+    auto goods_id = item_id - shop::item_type_goods_begin;
+
+    // The "Undo transmog" option isn't a real item. Remove it from the inventory and give the
+    // player the undo speffect, which the local player update task uses to clear all transmogs.
+    if (goods_id == shop::undo_transmog_goods_id) {
+        add_remove_item(shop::item_type_goods_begin, (int)shop::undo_transmog_goods_id, -1);
+        players::apply_speffect(er::CS::WorldChrMan::instance()->main_player,
+                                vfx::undo_transmog_speffect_id, false);
+        return result;
+    }
+
+    auto transmog_protector_id = shop::get_protector_id_for_transmog_good(goods_id);
     if (transmog_protector_id == -1) {
         return result;
     }
@@ -383,19 +368,12 @@ void shop::initialize() {
         throw runtime_error("Couldn't find AddRemoveItem");
     }
 
-    // Add a shop to "buy" armor pieces for each category. Note: these params control the title
-    // and and icon for the shop, but otherwise aren't used for determining shop inventory.
-    transmog_head_shop_menu.menuTitleMsgId = msg::menu_text_transmog_head;
-    transmog_head_shop_menu.menuIconId = 5;
-
-    transmog_chest_shop_menu.menuTitleMsgId = msg::menu_text_transmog_chest;
-    transmog_chest_shop_menu.menuIconId = 5;
-
-    transmog_arms_shop_menu.menuTitleMsgId = msg::menu_text_transmog_arms;
-    transmog_arms_shop_menu.menuIconId = 5;
-
-    transmog_legs_shop_menu.menuTitleMsgId = msg::menu_text_transmog_legs;
-    transmog_legs_shop_menu.menuIconId = 5;
+    // Add a single shop containing every armor piece for each slot, plus the undo option. The
+    // player can select an appearance by "buying" an item from this shop for $0, since this is
+    // easier than making a custom menu. Note: these params control the title and icon for the
+    // shop, but otherwise aren't used for determining shop inventory.
+    transmog_all_shop_menu.menuTitleMsgId = msg::menu_text_transmog_all;
+    transmog_all_shop_menu.menuIconId = 5;
 
     // Hook get_shop_menu() to return the above shop menus. The player can select an appearance
     // by buying an item from one of these shops for $0, since this is easier than making a
@@ -492,27 +470,26 @@ void shop::initialize() {
             continue;
         }
 
-        int shop_lineup_param_id = -1;
-        switch (protector_row.protectorCategory) {
-            case protector_category_head:
-                shop_lineup_param_id = shop::transmog_head_shop_menu_id + protector_id / 100;
-                break;
-            case protector_category_chest:
-                shop_lineup_param_id = shop::transmog_chest_shop_menu_id + protector_id / 100;
-                break;
-            case protector_category_arms:
-                shop_lineup_param_id = shop::transmog_arms_shop_menu_id + protector_id / 100;
-                break;
-            case protector_category_legs:
-                shop_lineup_param_id = shop::transmog_legs_shop_menu_id + protector_id / 100;
-                break;
-        }
+        int shop_lineup_param_id = shop::transmog_all_shop_menu_id + protector_id / 100;
 
         transmog_shop_lineups[shop_lineup_param_id] = {
             .equipId = static_cast<int>(goods_id),
             .equipType = 3,
         };
     }
+
+    // Add the "Undo transmog" option to the end of the combined shop lineup
+    transmog_goods[shop::undo_transmog_goods_id] = {
+        .iconId = invisible_icon_id,
+        .maxNum = 1,
+        .goodsType = 13,
+        .sortGroupId = 121,
+        .saleValue = 0,
+    };
+    transmog_shop_lineups[shop::transmog_all_shop_menu_id + shop::transmog_shop_max_size - 1] = {
+        .equipId = static_cast<int>(shop::undo_transmog_goods_id),
+        .equipType = 3,
+    };
 
     // Hook get_equip_param_goods() to return the above items
     modutils::hook(
@@ -577,4 +554,11 @@ void shop::add_transmog_good(unsigned long long protector_id) {
     auto goods_id =
         (int)(shop::item_type_goods_begin + get_transmog_goods_id_for_protector(protector_id));
     add_inventory_from_shop(&goods_id, 1);
+}
+
+void shop::open_transmog_shop_menu(void *menu_state) {
+    // Call the detour directly, rather than the trampoline, so the transmog shop UI adjustments
+    // (title category, default sort, gendered icons) are applied
+    open_regular_shop_detour(menu_state, shop::transmog_all_shop_menu_id,
+                             shop::transmog_all_shop_menu_id + shop::transmog_shop_max_size - 1);
 }

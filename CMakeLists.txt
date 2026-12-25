@@ -58,6 +58,7 @@ add_library(
   src/dllmain.cpp
   src/ertransmogrify_config.cpp
   src/ertransmogrify_local_player.cpp
+  src/ertransmogrify_menu.cpp
   src/ertransmogrify_messages_by_lang.cpp
   src/ertransmogrify_messages.cpp
   src/ertransmogrify_net.cpp

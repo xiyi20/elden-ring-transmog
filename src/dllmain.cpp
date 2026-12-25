@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include "ertransmogrify_config.hpp"
+#include "ertransmogrify_menu.hpp"
 #include "ertransmogrify_messages.hpp"
 #include "ertransmogrify_shop.hpp"
 #include "ertransmogrify_talkscript.hpp"
@@ -76,6 +77,9 @@ BOOL WINAPI DllMain(HINSTANCE dll_instance, uint32_t fdw_reason, void *lpv_reser
 
                 SPDLOG_INFO("Hooking talk scripts...");
                 ertransmogrify::talkscript::initialize();
+
+                SPDLOG_INFO("Registering F2 hotkey for the transmog menu...");
+                ertransmogrify::menu::initialize();
 
                 if (ertransmogrify::config::initialize_delay) {
                     SPDLOG_INFO("Waiting {}ms to enable...",
