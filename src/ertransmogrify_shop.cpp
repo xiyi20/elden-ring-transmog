@@ -532,17 +532,17 @@ void shop::initialize() {
         add_inventory_from_shop_detour, add_inventory_from_shop, 0x78535d);
 
     // Hook OpenRegularShop() to perform some memory hacks when opening up the a transmog shop.
-    // Note: the first 8 bytes are wildcarded because other mods (e.g. HewgShop) may install a
-    // wide detour at the function entry that overwrites them before this scan runs.
+    // Note: the first 12 bytes are wildcarded because other mods (e.g. HewgShop) install a
+    // 14-byte FF 25 detour at the function entry plus NOP padding, which overwrites them before
+    // this scan runs. The call instruction right after is the first byte that survives.
     hookutils::hook(
         "open_regular_shop",
         {
-            .aob = "?? ?? ?? ?? ?? ?? ?? ??"  // overwritten by other mods' entry detours
-                   "8d 4c 24 20"              // lea    rcx, [rsp + 0x20]
-                   "e8 ?? ?? ?? ??"           // call   OpenRegularShopInner
-                   "48 8d 4c 24 20"           // lea    rcx, [rsp + 0x20]
-                   "0f 10 00"                 // movups xmm0, [rax]
-                   "c7 43 10 05 00 00 00",    // mov    [rbx + 0x10], 5
+            .aob = "?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??"  // detour + NOP padding
+                   "e8 ?? ?? ?? ??"                       // call   OpenRegularShopInner
+                   "48 8d 4c 24 20"                       // lea    rcx, [rsp + 0x20]
+                   "0f 10 00"                             // movups xmm0, [rax]
+                   "c7 43 10 05 00 00 00",                // mov    [rbx + 0x10], 5
             .offset = -6,
         },
         open_regular_shop_detour, open_regular_shop, 0xea1316);
