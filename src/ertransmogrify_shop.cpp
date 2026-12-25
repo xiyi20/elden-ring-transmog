@@ -403,15 +403,21 @@ void shop::initialize() {
     // by "buying" an item from one of these shops for $0, since this is easier than making a
     // custom menu. Note: these params control the title and icon for the shop, but otherwise
     // aren't used for determining shop inventory.
+    // Note: equipType is set to 3 (goods) to match the lineup rows, so the shop doesn't show an
+    // extra category tab for the menu row itself
+    transmog_head_shop_menu.equipType = 3;
     transmog_head_shop_menu.menuTitleMsgId = msg::menu_text_transmog_head;
     transmog_head_shop_menu.menuIconId = 5;
 
+    transmog_chest_shop_menu.equipType = 3;
     transmog_chest_shop_menu.menuTitleMsgId = msg::menu_text_transmog_chest;
     transmog_chest_shop_menu.menuIconId = 5;
 
+    transmog_arms_shop_menu.equipType = 3;
     transmog_arms_shop_menu.menuTitleMsgId = msg::menu_text_transmog_arms;
     transmog_arms_shop_menu.menuIconId = 5;
 
+    transmog_legs_shop_menu.equipType = 3;
     transmog_legs_shop_menu.menuTitleMsgId = msg::menu_text_transmog_legs;
     transmog_legs_shop_menu.menuIconId = 5;
 
