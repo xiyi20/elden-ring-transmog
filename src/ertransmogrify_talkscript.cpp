@@ -1,5 +1,6 @@
 #include "ertransmogrify_talkscript.hpp"
 #include "ertransmogrify_vfx.hpp"
+#include "utils/hook_utils.hpp"
 
 #include <elden-x/ezstate/ezstate.hpp>
 #include <elden-x/ezstate/talk_commands.hpp>
@@ -35,7 +36,8 @@ static void ezstate_enter_state_detour(er::ezstate::state *state,
 }
 
 void talkscript::initialize() {
-    modutils::hook(
+    hookutils::hook(
+        "ezstate_enter_state",
         {
             .aob = "80 7e 18 00"      // cmp byte ptr [rsi + 0x18], 0x0
                    "74 15"            // jz end_label
@@ -46,5 +48,5 @@ void talkscript::initialize() {
             .offset = 18,
             .relative_offsets = {{1, 5}},
         },
-        ezstate_enter_state_detour, ezstate_enter_state);
+        ezstate_enter_state_detour, ezstate_enter_state, 0x208a582);
 }

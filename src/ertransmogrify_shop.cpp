@@ -2,6 +2,7 @@
 #include "ertransmogrify_config.hpp"
 #include "ertransmogrify_messages.hpp"
 #include "ertransmogrify_vfx.hpp"
+#include "utils/hook_utils.hpp"
 #include "utils/players.hpp"
 
 #include <elden-x/chr/world_chr_man.hpp>
@@ -378,7 +379,8 @@ void shop::initialize() {
     // Hook get_shop_menu() to return the above shop menus. The player can select an appearance
     // by buying an item from one of these shops for $0, since this is easier than making a
     // custom menu.
-    modutils::hook(
+    hookutils::hook(
+        "get_shop_menu",
         {
             // Note - the mov instructions are 44 or 45 depending on if this is the Japanese or
             // international .exe, and the stack offset is either -10 or -08. This pattern works
@@ -391,7 +393,7 @@ void shop::initialize() {
             .offset = 14,
             .relative_offsets = {{1, 5}},
         },
-        get_shop_menu_detour, get_shop_menu);
+        get_shop_menu_detour, get_shop_menu, 0x9033f1);
 
     auto shadow_of_the_erdtree_installed =
         SteamApps()->BIsDlcInstalled(shadow_of_the_erdtree_app_id);
@@ -492,7 +494,8 @@ void shop::initialize() {
     };
 
     // Hook get_equip_param_goods() to return the above items
-    modutils::hook(
+    hookutils::hook(
+        "get_equip_param_goods",
         {
             .aob = "41 8d 50 03"         // lea edx, [r8 + 3]
                    "e8 ?? ?? ?? ??"      // call SoloParamRepositoryImp::GetParamResCap
@@ -500,10 +503,11 @@ void shop::initialize() {
                    "0f 84 ?? ?? ?? ??",  // jz end_lbl
             .offset = -106,
         },
-        get_equip_param_goods_detour, get_equip_param_goods);
+        get_equip_param_goods_detour, get_equip_param_goods, 0xd3cd0a);
 
     // Hook get_shop_lineup_param() to return the above shop entries
-    modutils::hook(
+    hookutils::hook(
+        "get_shop_lineup_param",
         {
             .aob = "48 8d 15 ?? ?? ?? ??"  // lea rdx, [shop_lineup_param_indexes]
                    "45 33 c0"              // xor r8d, r8d
@@ -513,10 +517,11 @@ void shop::initialize() {
                    "74 ??",                // jz end_lbl
             .offset = -129,
         },
-        get_shop_lineup_param_detour, get_shop_lineup_param);
+        get_shop_lineup_param_detour, get_shop_lineup_param, 0xd4d061);
 
     // Hook add_inventory_from_shop() to apply the transmog VFX when a shop item is chosen
-    modutils::hook(
+    hookutils::hook(
+        "add_inventory_from_shop",
         {
             .aob = "e8 ?? ?? ?? ??"  // call ????????
                    "84 c0"           // test al, al
@@ -524,21 +529,23 @@ void shop::initialize() {
                    "b0 01",          // mov al, 1
             .offset = -173,
         },
-        add_inventory_from_shop_detour, add_inventory_from_shop);
+        add_inventory_from_shop_detour, add_inventory_from_shop, 0x78535d);
 
-    // Hook OpenRegularShop() to perform some memory hacks when opening up the a transmog shop
-    modutils::hook(
+    // Hook OpenRegularShop() to perform some memory hacks when opening up the a transmog shop.
+    // Note: the first 8 bytes are wildcarded because other mods (e.g. HewgShop) may install a
+    // wide detour at the function entry that overwrites them before this scan runs.
+    hookutils::hook(
+        "open_regular_shop",
         {
-            .aob = "4c 8b 49 18"            // mov    r9, [rcx + 0x18]
-                   "48 8b d9"               // mov    rbx,rcx
-                   "48 8d 4c 24 20"         // lea    rcx, [rsp + 0x20]
-                   "e8 ?? ?? ?? ??"         // call   OpenRegularShopInner
-                   "48 8d 4c 24 20"         // lea    rcx, [rsp + 0x20]
-                   "0f 10 00"               // movups xmm0, [rax]
-                   "c7 43 10 05 00 00 00",  // mov    [rbx + 0x10], 5
+            .aob = "?? ?? ?? ?? ?? ?? ?? ??"  // overwritten by other mods' entry detours
+                   "8d 4c 24 20"              // lea    rcx, [rsp + 0x20]
+                   "e8 ?? ?? ?? ??"           // call   OpenRegularShopInner
+                   "48 8d 4c 24 20"           // lea    rcx, [rsp + 0x20]
+                   "0f 10 00"                 // movups xmm0, [rax]
+                   "c7 43 10 05 00 00 00",    // mov    [rbx + 0x10], 5
             .offset = -6,
         },
-        open_regular_shop_detour, open_regular_shop);
+        open_regular_shop_detour, open_regular_shop, 0xea1316);
 }
 
 void shop::remove_transmog_goods(signed char protector_category) {

@@ -3,6 +3,7 @@
 #include "ertransmogrify_net.hpp"
 #include "ertransmogrify_shop.hpp"
 #include "ertransmogrify_vfx.hpp"
+#include "utils/hook_utils.hpp"
 #include "utils/players.hpp"
 
 #include <spdlog/spdlog.h>
@@ -618,7 +619,8 @@ public:
 void vfx::initialize() {
     // Hook get_equip_param_protector() to return the above protectors and reinforce params. These
     // protectors are never equipped, but they're referenced by the transmog VFX params.
-    modutils::hook(
+    hookutils::hook(
+        "get_equip_param_protector",
         {
             .aob = "41 8d 50 01"         // lea edx, [r8 + 1]
                    "e8 ?? ?? ?? ??"      // call SoloParamRepositoryImp::GetParamResCap
@@ -626,10 +628,11 @@ void vfx::initialize() {
                    "0f 84 ?? ?? ?? ??",  // jz end_lbl
             .offset = -150,
         },
-        get_equip_param_protector_detour, get_equip_param_protector);
+        get_equip_param_protector_detour, get_equip_param_protector, 0xd4a746);
 
     // Hook get_speffect_param() to return the above speffect
-    modutils::hook(
+    hookutils::hook(
+        "get_speffect_param",
         {
             .aob = "41 8d 50 0f"         // lea edx, [r8 + 15]
                    "e8 ?? ?? ?? ??"      // call SoloParamRepositoryImp::GetParamResCap
@@ -637,10 +640,11 @@ void vfx::initialize() {
                    "0f 84 ?? ?? ?? ??",  // jz end_lbl
             .offset = -114,
         },
-        get_speffect_param_detour, get_speffect_param);
+        get_speffect_param_detour, get_speffect_param, 0xd53b02);
 
     // Hook get_speffect_vfx_param() to return the above VFX params
-    modutils::hook(
+    hookutils::hook(
+        "get_speffect_vfx_param",
         {
             .aob = "41 8d 50 10"     // lea edx, [r8 + 16]
                    "e8 ?? ?? ?? ??"  // call SoloParamRepositoryImp::GetParamResCap
@@ -648,7 +652,7 @@ void vfx::initialize() {
                    "74 ??",          // jz end_lbl
             .offset = -106,
         },
-        get_speffect_vfx_param_detour, get_speffect_vfx_param);
+        get_speffect_vfx_param_detour, get_speffect_vfx_param, 0xd540da);
 
     // Locate both ChrIns::ApplyEffect() and ChrIns::ClearSpEffect() from this snippet that manages
     // speffect 4270 (Disable Grace Warp)
@@ -680,8 +684,8 @@ void vfx::initialize() {
     // First Person Souls has a memory hack that changes this function. If we can't find it,
     // let's assume another mod is doing something more important with it.
     if (get_posture_control_original != nullptr) {
-        modutils::hook({.address = get_posture_control_original}, get_posture_control_detour,
-                       get_posture_control);
+        hookutils::hook("get_posture_control", {.address = get_posture_control_original},
+                        get_posture_control_detour, get_posture_control);
 
         get_posture_control_inner = modutils::scan<GetPostureControlInnerFn>({
             .address = (unsigned char *)get_posture_control_original + 175,
@@ -691,7 +695,8 @@ void vfx::initialize() {
         SPDLOG_WARN("Couldn't find GetPostureControl(), skipping posture fix");
     }
 
-    modutils::hook(
+    hookutils::hook(
+        "copy_player_character_data",
         {
             .aob = "c7 44 24 30 00 00 00 00"  // mov [rsp + 0x30], 0x0
                    "48 8d 54 24 28"           // lea rdx, [rsp + 0x28]
@@ -699,9 +704,10 @@ void vfx::initialize() {
                    "e8 ?? ?? ?? ??",          // call PlayerGameData::PopulatePcInfoBuffer
             .offset = -216,
         },
-        copy_player_character_data_detour, copy_player_character_data);
+        copy_player_character_data_detour, copy_player_character_data, 0x654b98);
 
-    modutils::hook(
+    hookutils::hook(
+        "copy_player_to_blood_message_options",
         {
             .aob = "48 8d ?? 30"           // lea ??, [?? + 0x30]
                    "48 8b ?? 38 06 00 00"  // mov ??, [?? + 0x638]
@@ -709,7 +715,8 @@ void vfx::initialize() {
                    "e8 ?? ?? ?? ??",       // call CS::ChrAsm::GetEquipmentEntryParamId
             .offset = -60,
         },
-        copy_player_to_blood_message_options_detour, copy_player_to_blood_message_options);
+        copy_player_to_blood_message_options_detour, copy_player_to_blood_message_options,
+        0x65a04c);
 
     static auto task = update_transmog_vfx_task{};
     er::CS::CSTask::instance()->register_task(

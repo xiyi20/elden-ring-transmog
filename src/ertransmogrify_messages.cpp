@@ -1,5 +1,6 @@
 #include "ertransmogrify_messages.hpp"
 #include "ertransmogrify_shop.hpp"
+#include "utils/hook_utils.hpp"
 
 #include <spdlog/spdlog.h>
 #include <steam/isteamapps.h>
@@ -134,13 +135,14 @@ void msg::initialize() {
     }
 
     // Hook MsgRepositoryImp::LookupEntry() to return message strings used by the mod
-    modutils::hook(
+    hookutils::hook(
+        "MsgRepositoryImp::LookupEntry",
         {
             .aob = "8B DA 44 8B CA 33 D2 48 8B F9 44 8D 42 6F",
             .offset = 14,
             .relative_offsets = {{1, 5}},
         },
-        get_message_detour, get_message);
+        get_message_detour, get_message, 0xd1343a);
 
     // Pick the messages to use based on the player's selected language for the game in Steam
     std::string language = SteamApps()->GetCurrentGameLanguage();
