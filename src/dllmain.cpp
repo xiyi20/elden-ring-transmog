@@ -36,7 +36,7 @@ BOOL WINAPI DllMain(HINSTANCE dll_instance, uint32_t fdw_reason, void *lpv_reser
         auto logger = std::make_shared<spdlog::logger>("transmog");
         logger->sinks().push_back(make_shared<spdlog::sinks::daily_file_sink_st>(
             (folder / "logs" / "ertransmogrify.log").string(), 0, 0, false, 5));
-        logger->flush_on(spdlog::level::warn);
+        logger->flush_on(spdlog::level::info);
         logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%n] %^[%l]%$ %v");
         spdlog::set_default_logger(logger);
 

@@ -20,6 +20,7 @@ static const unsigned int msgbnd_protector_caption = 26;
 static const unsigned int msgbnd_menu_text = 200;
 static const unsigned int msgbnd_line_help = 201;
 static const unsigned int msgbnd_system_message_win64 = 203;
+static const unsigned int msgbnd_dialogues = 204;
 static const unsigned int msgbnd_dlc_protector_name = 313;
 static const unsigned int msgbnd_dlc_goods_name = 319;
 
@@ -53,6 +54,14 @@ const wchar_t *get_message_detour(CS::MsgRepository *msg_repository,
     switch (bnd_id) {
         case msgbnd_menu_text:
             switch (msg_id) {
+                case msg::menu_text_transmog_head:
+                    return transmog_messages.transmog_head_title.c_str();
+                case msg::menu_text_transmog_chest:
+                    return transmog_messages.transmog_chest_title.c_str();
+                case msg::menu_text_transmog_arms:
+                    return transmog_messages.transmog_arms_title.c_str();
+                case msg::menu_text_transmog_legs:
+                    return transmog_messages.transmog_legs_title.c_str();
                 case msg::menu_text_transmog_all:
                     return transmog_messages.transmog_armor.c_str();
             }
@@ -110,6 +119,21 @@ const wchar_t *get_message_detour(CS::MsgRepository *msg_repository,
             if (msg_id == msg::line_help_select_item_for_purchase) {
                 if (active_transmog_shop_protector_category != -1) {
                     return transmog_messages.select_transmog_target.c_str();
+                }
+            }
+            break;
+
+        case msgbnd_dialogues:
+            if (msg_id == msg::dialogues_purchase_item_for_runes) {
+                switch (active_transmog_shop_protector_category) {
+                    case shop::protector_category_head:
+                        return transmog_messages.transmog_head_to.c_str();
+                    case shop::protector_category_chest:
+                        return transmog_messages.transmog_chest_to.c_str();
+                    case shop::protector_category_arms:
+                        return transmog_messages.transmog_arms_to.c_str();
+                    case shop::protector_category_legs:
+                        return transmog_messages.transmog_legs_to.c_str();
                 }
             }
             break;

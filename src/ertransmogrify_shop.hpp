@@ -19,9 +19,13 @@ static constexpr long long bare_arms_protector_id = 10200;
 static constexpr long long bare_legs_protector_id = 10300;
 static constexpr long long transmog_goods_start_id = 6900000;
 static constexpr long long transmog_goods_end_id = 7000000;
-// Fake goods used as the "Undo transmog" option in the combined shop. It's not a multiple of 100
-// offset from transmog_goods_start_id, so it never collides with a real protector mapping.
+// Fake goods used as the "Undo transmog" option in the shops. It's not a multiple of 100 offset
+// from transmog_goods_start_id, so it never collides with a real protector mapping.
 static constexpr long long undo_transmog_goods_id = 6999999;
+static constexpr long long transmog_head_shop_menu_id = 4000000;
+static constexpr long long transmog_chest_shop_menu_id = 4100000;
+static constexpr long long transmog_arms_shop_menu_id = 4200000;
+static constexpr long long transmog_legs_shop_menu_id = 4300000;
 static constexpr long long transmog_all_shop_menu_id = 4400000;
 static constexpr long long transmog_shop_max_size = 100000;
 
@@ -48,10 +52,10 @@ void remove_transmog_goods(signed char protector_category = -1);
 void add_transmog_good(unsigned long long protector_id);
 
 /**
- * Open the combined transmog shop menu. menu_state must point at a valid NpcMenuState, as the
- * game's OpenRegularShop() handler stores the opened menu type there.
+ * Open a transmog shop menu by lineup ID range. menu_state must point at a valid NpcMenuState, as
+ * the game's OpenRegularShop() handler stores the opened menu type there.
  */
-void open_transmog_shop_menu(void *menu_state);
+void open_transmog_shop_menu(void *menu_state, long long shop_menu_id);
 
 inline bool is_invisible_protector_id(long long protector_id) {
     return protector_id == bare_head_protector_id || protector_id == bare_chest_protector_id ||

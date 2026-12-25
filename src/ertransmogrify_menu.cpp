@@ -9,6 +9,8 @@
 #include <windows.h>
 #undef WIN32_LEAN_AND_MEAN
 
+#include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstring>
 
@@ -115,23 +117,54 @@ static void refresh_talk_ins() {
 }
 
 /**
- * Watch for the F2 hotkey on the game thread and open the transmog menu when it's pressed
+ * Watch for the transmog hotkeys on the game thread and open the matching shop menu when pressed
  */
 class transmog_menu_task : public er::CS::CSEzTask {
-public:
+    struct hotkey {
+        int vk;
+        long long shop_menu_id;
+        const char *name;
+    };
+
+    static constexpr hotkey hotkeys[] = {
+        {VK_F2, shop::transmog_head_shop_menu_id, "head"},
+        {VK_F3, shop::transmog_chest_shop_menu_id, "chest"},
+        {VK_F4, shop::transmog_arms_shop_menu_id, "arms"},
+        {VK_F5, shop::transmog_legs_shop_menu_id, "legs"},
+        {VK_F6, shop::transmog_all_shop_menu_id, "all"},
+    };
+
     virtual void execute(er::FD4::task_data *data,
                          er::FD4::task_group group,
                          er::FD4::task_runner runner) override {
         refresh_talk_ins();
 
-        static bool f2_pressed = false;
-        bool is_down = GetAsyncKeyState(VK_F2) & 0x8000;
-        bool pressed = is_down && !f2_pressed;
-        f2_pressed = is_down;
+        static std::array<bool, std::size(hotkeys)> prev_down = {};
+        static auto last_open_time = std::chrono::steady_clock::time_point{};
 
-        if (pressed && menu_state.current_open_menu == 0) {
-            SPDLOG_INFO("Opening transmog menu");
-            shop::open_transmog_shop_menu(&menu_state);
+        auto now = std::chrono::steady_clock::now();
+
+        for (size_t i = 0; i < std::size(hotkeys); i++) {
+            bool is_down = GetAsyncKeyState(hotkeys[i].vk) & 0x8000;
+            bool pressed = is_down && !prev_down[i];
+            prev_down[i] = is_down;
+
+            if (!pressed) {
+                continue;
+            }
+
+            // The game only resets current_open_menu for real talk sessions, so clear it after
+            // opening to keep the hotkey usable. A short cooldown avoids re-opening the shop
+            // while it's already up.
+            if (now - last_open_time < std::chrono::seconds(1)) {
+                continue;
+            }
+
+            SPDLOG_INFO("Hotkey {} pressed, opening {} transmog shop", hotkeys[i].vk,
+                        hotkeys[i].name);
+            shop::open_transmog_shop_menu(&menu_state, hotkeys[i].shop_menu_id);
+            menu_state.current_open_menu = 0;
+            last_open_time = now;
         }
     }
 };
