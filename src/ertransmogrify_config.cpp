@@ -5,8 +5,9 @@
 
 namespace fs = std::filesystem;
 
-bool ertransmogrify::config::include_unobtained_armor = true;
-bool ertransmogrify::config::include_cut_armor = true;
+fs::path ertransmogrify::config::state_path;
+
+bool ertransmogrify::config::include_unobtained_armor = true;bool ertransmogrify::config::include_cut_armor = true;
 unsigned int ertransmogrify::config::initialize_delay = 0;
 bool ertransmogrify::config::client_side_only = false;
 #if _DEBUG
@@ -17,6 +18,8 @@ bool ertransmogrify::config::debug = false;
 
 void ertransmogrify::config::load(const fs::path &ini_path) {
     SPDLOG_INFO("Loading config from {}", ini_path.string());
+
+    state_path = ini_path.parent_path() / "ertransmogrify_state.txt";
 
     mINI::INIFile file(ini_path.string());
     mINI::INIStructure ini;

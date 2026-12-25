@@ -104,7 +104,6 @@ static er::paramdef::shop_lineup_param transmog_head_shop_menu = {0};
 static er::paramdef::shop_lineup_param transmog_chest_shop_menu = {0};
 static er::paramdef::shop_lineup_param transmog_arms_shop_menu = {0};
 static er::paramdef::shop_lineup_param transmog_legs_shop_menu = {0};
-static er::paramdef::shop_lineup_param transmog_all_shop_menu = {0};
 
 static unordered_map<int, er::paramdef::shop_lineup_param> transmog_shop_lineups;
 static unordered_map<int, er::paramdef::equip_param_goods_st> transmog_goods;
@@ -139,11 +138,6 @@ FindShopMenuResult *get_shop_menu_detour(FindShopMenuResult *result,
             result->id = shop::transmog_legs_shop_menu_id;
             result->row = &transmog_legs_shop_menu;
             break;
-        case shop::transmog_all_shop_menu_id:
-            result->shop_type = (unsigned char)0;
-            result->id = shop::transmog_all_shop_menu_id;
-            result->row = &transmog_all_shop_menu;
-            break;
         default:
             get_shop_menu(result, shop_type, begin_id, end_id);
     }
@@ -160,7 +154,7 @@ static void (*get_shop_lineup_param)(FindShopLineupParamResult *result,
  */
 static inline bool is_protector_unlocked(int goods_id) {
     // The undo option is always available
-    if (goods_id == shop::undo_transmog_goods_id) {
+    if (shop::is_undo_transmog_goods(goods_id)) {
         return true;
     }
 
@@ -205,7 +199,7 @@ static void get_shop_lineup_param_detour(FindShopLineupParamResult *result,
                                          unsigned char shop_type,
                                          int id) {
     if (shop_type == unsigned char(0) && id >= shop::transmog_head_shop_menu_id &&
-        id < shop::transmog_all_shop_menu_id + shop::transmog_shop_max_size) {
+        id < shop::transmog_legs_shop_menu_id + shop::transmog_shop_max_size) {
         auto entry = transmog_shop_lineups.find(id);
         if (entry != transmog_shop_lineups.end()) {
             auto &row = entry->second;
@@ -264,10 +258,6 @@ static void open_regular_shop_detour(void *unk,
             msg::set_active_transmog_shop_protector_category(shop::protector_category_legs);
             is_transmog_shop = true;
             break;
-        case shop::transmog_all_shop_menu_id:
-            msg::set_active_transmog_shop_protector_category(shop::protector_category_all);
-            is_transmog_shop = true;
-            break;
         default:
             msg::set_active_transmog_shop_protector_category(-1);
     }
@@ -319,8 +309,8 @@ static bool add_inventory_from_shop_detour(int *item_id_address, int quantity) {
 
     // The "Undo transmog" option isn't a real item. Remove it from the inventory and give the
     // player the undo speffect, which the local player update task uses to clear all transmogs.
-    if (goods_id == shop::undo_transmog_goods_id) {
-        add_remove_item(shop::item_type_goods_begin, (int)shop::undo_transmog_goods_id, -1);
+    if (shop::is_undo_transmog_goods(goods_id)) {
+        add_remove_item(shop::item_type_goods_begin, goods_id, -1);
         players::apply_speffect(er::CS::WorldChrMan::instance()->main_player,
                                 vfx::undo_transmog_speffect_id, false);
         return result;
@@ -409,10 +399,10 @@ void shop::initialize() {
         throw runtime_error("Couldn't find AddRemoveItem");
     }
 
-    // Add a shop per armor slot plus a combined shop with every slot, each including the undo
-    // option. The player selects an appearance by "buying" an item from one of these shops for
-    // $0, since this is easier than making a custom menu. Note: these params control the title
-    // and icon for the shop, but otherwise aren't used for determining shop inventory.
+    // Add a shop per armor slot, each including the undo option. The player selects an appearance
+    // by "buying" an item from one of these shops for $0, since this is easier than making a
+    // custom menu. Note: these params control the title and icon for the shop, but otherwise
+    // aren't used for determining shop inventory.
     transmog_head_shop_menu.menuTitleMsgId = msg::menu_text_transmog_head;
     transmog_head_shop_menu.menuIconId = 5;
 
@@ -424,9 +414,6 @@ void shop::initialize() {
 
     transmog_legs_shop_menu.menuTitleMsgId = msg::menu_text_transmog_legs;
     transmog_legs_shop_menu.menuIconId = 5;
-
-    transmog_all_shop_menu.menuTitleMsgId = msg::menu_text_transmog_all;
-    transmog_all_shop_menu.menuIconId = 5;
 
     // Hook get_shop_menu() to return the above shop menus. The player can select an appearance
     // by buying an item from one of these shops for $0, since this is easier than making a
@@ -468,19 +455,17 @@ void shop::initialize() {
         bool dlc_transformation_protector =
             dlc_transformation_goods_by_protector_id.contains(protector_id);
 
-        unsigned char sort_group_id;
+        // Put every item of a shop in the same sort group so each slot's shop shows a single tab
+        unsigned char sort_group_id = (unsigned char)(120 + protector_row.protectorCategory);
         unsigned short icon_id;
         if (invisible_protector) {
-            sort_group_id = 121;
             icon_id = invisible_icon_id;
         } else if (dlc_transformation_protector) {
             auto &goods = er::param::EquipParamGoods[dlc_transformation_goods_by_protector_id.at(
                                                          protector_id)]
                               .first;
-            sort_group_id = 150;
             icon_id = goods.iconId;
         } else {
-            sort_group_id = (unsigned char)(120 + protector_row.sortGroupId / 10);
             icon_id = protector_row.iconIdM;
         }
 
@@ -524,7 +509,6 @@ void shop::initialize() {
             continue;
         }
 
-        int shop_lineup_param_id = shop::transmog_all_shop_menu_id + protector_id / 100;
         int category_lineup_base = -1;
         switch (protector_row.protectorCategory) {
             case protector_category_head:
@@ -540,32 +524,31 @@ void shop::initialize() {
                 category_lineup_base = shop::transmog_legs_shop_menu_id;
                 break;
         }
+        if (category_lineup_base == -1) {
+            continue;
+        }
 
-        transmog_shop_lineups[shop_lineup_param_id] = {
+        transmog_shop_lineups[category_lineup_base + protector_id / 100] = {
             .equipId = static_cast<int>(goods_id),
             .equipType = 3,
         };
-        if (category_lineup_base != -1) {
-            transmog_shop_lineups[category_lineup_base + protector_id / 100] = {
-                .equipId = static_cast<int>(goods_id),
-                .equipType = 3,
-            };
-        }
     }
 
-    // Add the "Undo transmog" option to the end of every shop lineup
-    transmog_goods[shop::undo_transmog_goods_id] = {
-        .iconId = invisible_icon_id,
-        .maxNum = 1,
-        .goodsType = 13,
-        .sortGroupId = 121,
-        .saleValue = 0,
-    };
-    for (auto shop_menu_id : {shop::transmog_head_shop_menu_id, shop::transmog_chest_shop_menu_id,
-                              shop::transmog_arms_shop_menu_id, shop::transmog_legs_shop_menu_id,
-                              shop::transmog_all_shop_menu_id}) {
+    // Add the "Undo transmog" option to the end of every shop lineup, using a distinct goods row
+    // per slot so its sort group matches the shop's other items
+    for (int category = 0; category < 4; category++) {
+        auto undo_goods_id = shop::undo_transmog_goods_start_id + category;
+        transmog_goods[undo_goods_id] = {
+            .iconId = invisible_icon_id,
+            .maxNum = 1,
+            .goodsType = 13,
+            .sortGroupId = (unsigned char)(120 + category),
+            .saleValue = 0,
+        };
+        long long shop_menu_id =
+            shop::transmog_head_shop_menu_id + category * shop::transmog_shop_max_size;
         transmog_shop_lineups[shop_menu_id + shop::transmog_shop_max_size - 1] = {
-            .equipId = static_cast<int>(shop::undo_transmog_goods_id),
+            .equipId = static_cast<int>(undo_goods_id),
             .equipType = 3,
         };
     }

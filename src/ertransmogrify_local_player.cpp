@@ -1,4 +1,5 @@
 #include "ertransmogrify_local_player.hpp"
+#include "ertransmogrify_config.hpp"
 #include "ertransmogrify_shop.hpp"
 #include "utils/players.hpp"
 
@@ -6,6 +7,7 @@
 
 #include <elden-x/params.hpp>
 
+#include <fstream>
 #include <utility>
 
 using namespace std;
@@ -110,4 +112,123 @@ ertransmogrify::vfx::player_state_st ertransmogrify::local_player::get_local_pla
     }
 
     return state;
+}
+
+/**
+ * Get only the armor pieces the player chose via the transmog shops (from the fake goods in their
+ * inventory), with -1 for slots that have no transmog applied
+ */
+static ertransmogrify::vfx::player_state_st get_chosen_transmog_state(
+    er::CS::PlayerIns *player) {
+    ertransmogrify::vfx::player_state_st state;
+
+    for (auto [protector_id, protector] : er::param::EquipParamProtector) {
+        int transmog_item_id =
+            ertransmogrify::shop::item_type_goods_begin +
+            ertransmogrify::shop::get_transmog_goods_id_for_protector(protector_id);
+
+        if (players::has_item_in_inventory(player, transmog_item_id)) {
+            switch (protector.protectorCategory) {
+                case ertransmogrify::shop::protector_category_head:
+                    state.head_protector_id = protector_id;
+                    break;
+                case ertransmogrify::shop::protector_category_chest:
+                    state.chest_protector_id = protector_id;
+                    break;
+                case ertransmogrify::shop::protector_category_arms:
+                    state.arms_protector_id = protector_id;
+                    break;
+                case ertransmogrify::shop::protector_category_legs:
+                    state.legs_protector_id = protector_id;
+                    break;
+            }
+        }
+    }
+
+    return state;
+}
+
+static ertransmogrify::vfx::player_state_st read_state_file() {
+    ertransmogrify::vfx::player_state_st state;
+
+    std::ifstream file(ertransmogrify::config::state_path);
+    std::string line;
+    while (std::getline(file, line)) {
+        auto eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        auto key = line.substr(0, eq);
+        int value = -1;
+        try {
+            value = std::stoi(line.substr(eq + 1));
+        } catch (...) {
+            continue;
+        }
+
+        if (key == "head")
+            state.head_protector_id = value;
+        else if (key == "chest")
+            state.chest_protector_id = value;
+        else if (key == "arms")
+            state.arms_protector_id = value;
+        else if (key == "legs")
+            state.legs_protector_id = value;
+    }
+
+    return state;
+}
+
+static void write_state_file(const ertransmogrify::vfx::player_state_st &state) {
+    std::ofstream file(ertransmogrify::config::state_path, std::ios::trunc);
+    file << "head=" << state.head_protector_id << "\n"
+         << "chest=" << state.chest_protector_id << "\n"
+         << "arms=" << state.arms_protector_id << "\n"
+         << "legs=" << state.legs_protector_id << "\n";
+}
+
+void ertransmogrify::local_player::persist_transmog_state(er::CS::PlayerIns *player) {
+    static bool in_session = false;
+    static ertransmogrify::vfx::player_state_st last_chosen;
+
+    if (!player) {
+        in_session = false;
+        return;
+    }
+
+    auto chosen = get_chosen_transmog_state(player);
+
+    if (!in_session) {
+        // Just loaded into a save. The game may have dropped the fake shop goods from the
+        // inventory on load, so restore them from the state file.
+        in_session = true;
+        auto saved = read_state_file();
+
+        auto restore = [&](long long protector_id) {
+            if (protector_id > 0) {
+                ertransmogrify::shop::add_transmog_good(protector_id);
+            }
+        };
+        if (chosen.head_protector_id == -1)
+            restore(saved.head_protector_id);
+        if (chosen.chest_protector_id == -1)
+            restore(saved.chest_protector_id);
+        if (chosen.arms_protector_id == -1)
+            restore(saved.arms_protector_id);
+        if (chosen.legs_protector_id == -1)
+            restore(saved.legs_protector_id);
+
+        last_chosen = get_chosen_transmog_state(player);
+        if (!(last_chosen == saved)) {
+            write_state_file(last_chosen);
+        }
+        return;
+    }
+
+    if (!(chosen == last_chosen)) {
+        last_chosen = chosen;
+        write_state_file(chosen);
+        SPDLOG_INFO("Saved transmog state to {}",
+                     ertransmogrify::config::state_path.string());
+    }
 }

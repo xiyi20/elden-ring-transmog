@@ -11,23 +11,26 @@ static constexpr unsigned char protector_category_head = 0;
 static constexpr unsigned char protector_category_chest = 1;
 static constexpr unsigned char protector_category_arms = 2;
 static constexpr unsigned char protector_category_legs = 3;
-// Sentinel category for the combined transmog shop containing all armor slots
-static constexpr signed char protector_category_all = 4;
 static constexpr long long bare_head_protector_id = 10000;
 static constexpr long long bare_chest_protector_id = 10100;
 static constexpr long long bare_arms_protector_id = 10200;
 static constexpr long long bare_legs_protector_id = 10300;
 static constexpr long long transmog_goods_start_id = 6900000;
 static constexpr long long transmog_goods_end_id = 7000000;
-// Fake goods used as the "Undo transmog" option in the shops. It's not a multiple of 100 offset
-// from transmog_goods_start_id, so it never collides with a real protector mapping.
-static constexpr long long undo_transmog_goods_id = 6999999;
+// Fake "Undo transmog" goods, one per armor slot so each shop can keep a single sort group.
+// These aren't at multiples of 100 from transmog_goods_start_id, so they never collide with a
+// real protector mapping.
+static constexpr long long undo_transmog_goods_start_id = 6999990;
 static constexpr long long transmog_head_shop_menu_id = 4000000;
 static constexpr long long transmog_chest_shop_menu_id = 4100000;
 static constexpr long long transmog_arms_shop_menu_id = 4200000;
 static constexpr long long transmog_legs_shop_menu_id = 4300000;
-static constexpr long long transmog_all_shop_menu_id = 4400000;
 static constexpr long long transmog_shop_max_size = 100000;
+
+inline bool is_undo_transmog_goods(long long goods_id) {
+    return goods_id >= undo_transmog_goods_start_id &&
+           goods_id < undo_transmog_goods_start_id + 4;
+}
 
 /**
  * DLC transformations. These protectors have no item names or icons, so they need an explicit

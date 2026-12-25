@@ -30,7 +30,6 @@ static constexpr int menu_text_transmog_head = 690000;
 static constexpr int menu_text_transmog_chest = 690001;
 static constexpr int menu_text_transmog_arms = 690002;
 static constexpr int menu_text_transmog_legs = 690003;
-static constexpr int menu_text_transmog_all = 690004;
 static constexpr int line_help_select_item_for_purchase = 231000;
 static constexpr int dialogues_purchase_item_for_runes = 231000;
 

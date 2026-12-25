@@ -127,11 +127,10 @@ class transmog_menu_task : public er::CS::CSEzTask {
     };
 
     static constexpr hotkey hotkeys[] = {
-        {VK_F2, shop::transmog_head_shop_menu_id, "head"},
-        {VK_F3, shop::transmog_chest_shop_menu_id, "chest"},
-        {VK_F4, shop::transmog_arms_shop_menu_id, "arms"},
-        {VK_F5, shop::transmog_legs_shop_menu_id, "legs"},
-        {VK_F6, shop::transmog_all_shop_menu_id, "all"},
+        {VK_F5, shop::transmog_head_shop_menu_id, "head"},
+        {VK_F6, shop::transmog_chest_shop_menu_id, "chest"},
+        {VK_F7, shop::transmog_arms_shop_menu_id, "arms"},
+        {VK_F8, shop::transmog_legs_shop_menu_id, "legs"},
     };
 
     virtual void execute(er::FD4::task_data *data,

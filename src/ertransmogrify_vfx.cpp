@@ -485,8 +485,9 @@ class update_transmog_vfx_task : public er::CS::CSEzTask {
         static auto last_invert_change_time = clock::now();
         auto new_invert = false;
 
-        // F8 temporarily inverts this setting so you can peek at other players' actual armor
-        if (GetAsyncKeyState(VK_F8) & 0x8000) {
+        // F9 temporarily inverts this setting so you can peek at other players' actual armor
+        // (F8 is now the legs transmog hotkey)
+        if (GetAsyncKeyState(VK_F9) & 0x8000) {
             new_invert = true;
         }
 
@@ -529,6 +530,7 @@ public:
         // Update the local player VFX based on their transmog selections
         auto state =
             ertransmogrify::local_player::get_local_player_state(world_chr_man->main_player);
+        ertransmogrify::local_player::persist_transmog_state(world_chr_man->main_player);
         auto any_changed = update_player_context(local_player_context, state, 0);
 
         // Apply or remove the transmog SpEffects on the main player based on their selections

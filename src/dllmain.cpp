@@ -78,7 +78,7 @@ BOOL WINAPI DllMain(HINSTANCE dll_instance, uint32_t fdw_reason, void *lpv_reser
                 SPDLOG_INFO("Hooking talk scripts...");
                 ertransmogrify::talkscript::initialize();
 
-                SPDLOG_INFO("Registering F2 hotkey for the transmog menu...");
+                SPDLOG_INFO("Registering F5-F8 hotkeys for the transmog menus...");
                 ertransmogrify::menu::initialize();
 
                 if (ertransmogrify::config::initialize_delay) {

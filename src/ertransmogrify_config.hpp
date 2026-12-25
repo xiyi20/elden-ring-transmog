@@ -10,6 +10,11 @@ namespace config {
 void load(const std::filesystem::path &ini_path);
 
 /**
+ * File next to the .ini used to persist the player's transmog choices across game restarts
+ */
+extern std::filesystem::path state_path;
+
+/**
  * Don't require owning an armor piece to unlock it for transmogrification
  */
 extern bool include_unobtained_armor;

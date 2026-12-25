@@ -62,14 +62,12 @@ const wchar_t *get_message_detour(CS::MsgRepository *msg_repository,
                     return transmog_messages.transmog_arms_title.c_str();
                 case msg::menu_text_transmog_legs:
                     return transmog_messages.transmog_legs_title.c_str();
-                case msg::menu_text_transmog_all:
-                    return transmog_messages.transmog_armor.c_str();
             }
             break;
 
         case msgbnd_goods_name: {
-            // The fake "Undo transmog" item in the combined shop
-            if (msg_id == shop::undo_transmog_goods_id) {
+            // The fake "Undo transmog" item in each shop
+            if (shop::is_undo_transmog_goods(msg_id)) {
                 return transmog_messages.undo_transmog.c_str();
             }
 

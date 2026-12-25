@@ -36,6 +36,13 @@ struct player_state_st {
     int chest_protector_id{-1};
     int arms_protector_id{-1};
     int legs_protector_id{-1};
+
+    bool operator==(player_state_st const &other) const {
+        return head_protector_id == other.head_protector_id &&
+               chest_protector_id == other.chest_protector_id &&
+               arms_protector_id == other.arms_protector_id &&
+               legs_protector_id == other.legs_protector_id;
+    }
 };
 
 /**
